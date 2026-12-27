@@ -149,7 +149,7 @@ class MainActivity : ComponentActivity() {
             Phase.ON, Phase.CONNECTING -> Engine.disconnect()
             else -> {
                 val s = picked ?: Repo.best(residential)
-                if (s != null) startVpn(s) else toast("No residential server yet. Refresh the list or try All Servers.")
+                if (s != null) startVpn(s) else toast("No residential server yet. Refresh the list or try Data Center.")
             }
         }
     }

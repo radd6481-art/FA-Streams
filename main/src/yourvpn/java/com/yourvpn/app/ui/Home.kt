@@ -180,7 +180,7 @@ fun HomeScreen(
 @Composable
 fun ModeSwitch(residential: Boolean, onMode: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(C.s1).border(1.dp, C.line, RoundedCornerShape(30.dp)).padding(4.dp)) {
-        listOf(false to "ALL SERVERS", true to "RESIDENTIAL").forEach { (value, label) ->
+        listOf(false to "DATA CENTER", true to "RESIDENTIAL").forEach { (value, label) ->
             val on = value == residential
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(if (on) C.gold2 else Color.Transparent)
