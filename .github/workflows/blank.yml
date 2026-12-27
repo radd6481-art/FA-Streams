@@ -1,35 +1,36 @@
-name: Android Build
-
+name: Build APK
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 90
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          java-version: 21
+      - name: Get OpenVPN source and add our app
+        run: |
+          git clone https://github.com/schwabe/ics-openvpn.git
+          cd ics-openvpn
+          git checkout 660901c
+          git submodule update --init --recursive
+          cp -r ../main/. main/
+          git apply --ignore-whitespace ../fastreams.patch
+      - name: Install NDK and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "cmake;3.22.1" > /dev/null
+      - name: Build APK
+        run: |
+          cd ics-openvpn
+          chmod +x gradlew
+          ./gradlew :main:assembleYourvpnOvpn2Debug
+      - uses: actions/upload-artifact@v6
         with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: FA-Streams-APK
+          path: ics-openvpn/main/build/outputs/apk/yourvpnOvpn2/debug/*.apk
