@@ -44,8 +44,8 @@ data class Server(
 // VPN Gate ke volunteer servers aam tor par ghar ke internet par hote hain (andaza, guarantee nahi)
 val Server.residential: Boolean get() = source == Source.VPNGATE && !name.startsWith("public-vpn")
 
-// Apni configs dono mode mein dikhti hain
-fun Server.fits(res: Boolean): Boolean = source == Source.MINE || residential == res
+// All servers mode mein sab, Residential mein sirf ghar wale aur apni configs
+fun Server.fits(res: Boolean): Boolean = !res || source == Source.MINE || residential
 
 fun flagOf(cc: String): String {
     val c = cc.uppercase()

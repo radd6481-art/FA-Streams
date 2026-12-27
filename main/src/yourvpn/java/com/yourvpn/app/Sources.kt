@@ -36,15 +36,16 @@ object Sources {
     // ---------------- VPN Gate (University of Tsukuba, Japan) ----------------
     // Duniya bhar ke volunteers ke OpenVPN servers. List ek CSV hai jis mein har server ki config base64 mein.
     fun vpnGate(ctx: Context, force: Boolean = false): List<Server> {
-        val cache = File(ctx.filesDir, "vpngate.csv")
+        val cache = File(ctx.filesDir, "vpngate_all.csv")
         val fresh = cache.exists() && System.currentTimeMillis() - cache.lastModified() < 45 * 60_000
         val csv = if (fresh && !force) cache.readText() else try {
-            http("http://www.vpngate.net/api/iphone/", timeout = 30000).also { cache.writeText(it) }
+            mergeGate(if (cache.exists()) cache.readText() else "", http("http://www.vpngate.net/api/iphone/", timeout = 30000)).also { cache.writeText(it) }
         } catch (e: Exception) {
             if (cache.exists()) cache.readText() else throw e
         }
         val out = ArrayList<Server>()
-        for (line in csv.lineSequence()) {
+        for (row in csv.lineSequence()) {
+            val line = row.substringAfter('\t')
             if (line.isBlank() || line.startsWith("*") || line.startsWith("#")) continue
             val p = line.split(',')
             if (p.size < 15) continue
@@ -65,6 +66,23 @@ object Sources {
             )
         }
         return out.sortedByDescending { it.score }
+    }
+
+    // VPN Gate har dafa thore servers deta hai, is liye pichhle 24 ghante wale bhi saath rakhte hain (400 tak).
+    // Har line: waqt, tab, CSV line
+    private fun mergeGate(old: String, fresh: String): String {
+        val now = System.currentTimeMillis()
+        val all = LinkedHashMap<String, String>()
+        for (line in fresh.lineSequence()) {
+            if (line.isBlank() || line.startsWith("*") || line.startsWith("#")) continue
+            all[line.substringBefore(',')] = "$now\t$line"
+        }
+        for (row in old.lineSequence()) {
+            val seen = row.substringBefore('\t').toLongOrNull() ?: continue
+            val name = row.substringAfter('\t').substringBefore(',')
+            if (now - seen < 24 * 3600_000L && name !in all) all[name] = row
+        }
+        return all.values.take(400).joinToString("\n")
     }
 
     // Purani configs ko naye OpenVPN 2.6 ke saath chalane ke liye cipher ki fehrist

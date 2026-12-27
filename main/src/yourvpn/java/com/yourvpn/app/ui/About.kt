@@ -29,9 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yourvpn.app.Prefs
 
-// Source code AlphaPost ke blog par share hota hai (Naveed, 28 Nov)
-const val REPO = "https://alphapost.io/blog"
-
 @Composable
 fun AboutScreen(version: String, onBack: () -> Unit, open: (String) -> Unit, openVpnSettings: () -> Unit) {
     var smart by remember { mutableStateOf(Prefs.smart) }
@@ -68,9 +65,6 @@ fun AboutScreen(version: String, onBack: () -> Unit, open: (String) -> Unit, ope
         Note("The banner at the bottom comes from the Adsterra ad network, which may collect data such as your IP address and device details.")
         Spacer(Modifier.height(8.dp))
         Note("Residential shows volunteer servers that are usually on home internet. This is not guaranteed.")
-
-        Head("Open source")
-        Row1(I.CODE, C.gold2, "Source code", "Free under GPL. Get it on the AlphaPost blog. Built on OpenVPN for Android and WireGuard.", { open(REPO) })
 
         Spacer(Modifier.height(18.dp))
         Text("Based on YOUR VPN by SHAHG, OpenVPN for Android (GPL v2)", color = C.dim, fontSize = 11.5.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
