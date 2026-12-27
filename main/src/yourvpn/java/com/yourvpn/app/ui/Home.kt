@@ -96,7 +96,11 @@ fun HomeScreen(
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedContent(st.phase, label = "t") { ph ->
                 when (ph) {
-                    Phase.ON -> Text(clock((now - st.since).coerceAtLeast(0)), color = C.ink, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Phase.ON -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(st.ipWhere.ifEmpty { st.server?.country ?: "Connected" }, color = C.green1, fontSize = 24.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                        Text(if (st.ip.isNotEmpty()) "IP ${st.ip}" else "Checking IP…", color = C.ink, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                        Text(clock((now - st.since).coerceAtLeast(0)), color = C.mute, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    }
                     Phase.CONNECTING -> Text(st.msg.ifEmpty { "Connecting" } + "…", color = C.blue1, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Phase.ERROR -> Text("Tap to try again", color = C.red1, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Phase.OFF -> Text("Tap to connect", color = C.ink, fontSize = 22.sp, fontWeight = FontWeight.Black)
@@ -104,7 +108,7 @@ fun HomeScreen(
             }
             val sub = when (st.phase) {
                 Phase.ERROR -> st.msg
-                Phase.ON -> if (st.ip.isNotEmpty()) "Your IP ${st.ip}" + if (st.ipWhere.isNotEmpty()) "  ·  ${st.ipWhere}" else "" else "Your traffic is going through the tunnel"
+                Phase.ON -> "Your traffic is going through the tunnel"
                 else -> if (st.ip.isNotEmpty()) "Your real IP ${st.ip}" + if (st.ipWhere.isNotEmpty()) "  ·  ${st.ipWhere}" else "" else "One tap, no sign up, no limits"
             }
             Text(sub, color = if (st.phase == Phase.ERROR) C.red1 else C.mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,

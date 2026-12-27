@@ -80,9 +80,9 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
                 if (cur.phase != Phase.ON) {
                     active = Kind.OPENVPN
                     val srv = cur.server ?: lastServer()
-                    ui.update { it.copy(phase = Phase.ON, server = srv, msg = "Connected", since = System.currentTimeMillis()) }
+                    ui.update { it.copy(phase = Phase.ON, server = srv, msg = "Connected", since = System.currentTimeMillis(), ip = "", ipWhere = "") }
                     watch?.cancel()
-                    startStats(); scope.launch { delay(1500); checkIp() }
+                    startStats(); scope.launch { findNewIp() }
                 }
             }
             ConnectionStatus.LEVEL_AUTH_FAILED -> {
@@ -191,9 +191,9 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
         val cfg = Config.parse(BufferedReader(StringReader(text)))
         active = Kind.WIREGUARD
         backend.setState(wg, Tunnel.State.UP, cfg)
-        ui.update { it.copy(phase = Phase.ON, server = s, msg = "Connected", since = System.currentTimeMillis()) }
+        ui.update { it.copy(phase = Phase.ON, server = s, msg = "Connected", since = System.currentTimeMillis(), ip = "", ipWhere = "") }
         startStats()
-        scope.launch { delay(1500); checkIp() }
+        scope.launch { findNewIp() }
     }
 
     private fun startStats() {
@@ -244,6 +244,15 @@ object Engine : VpnStatus.StateListener, VpnStatus.ByteCountListener {
             m.contains("HTTP") || e is java.io.IOException -> "Could not reach the server list. Check your internet and try again."
             e is com.wireguard.android.backend.BackendException -> "Android stopped the tunnel. Allow the VPN permission and try again."
             else -> "Could not start: ${m.take(120)}"
+        }
+    }
+
+    private suspend fun findNewIp() {
+        for (i in 1..3) {
+            delay(1500L * i)
+            if (ui.value.phase != Phase.ON) return
+            checkIp()
+            if (ui.value.ip.isNotEmpty()) return
         }
     }
 
