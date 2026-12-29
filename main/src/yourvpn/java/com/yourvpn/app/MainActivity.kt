@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
                     }
                   }
                   // Sirf yahi ek ad: har screen ke neeche
-                  AdBanner()
+                  AdBanner(st.phase)
                 }
                 if (pasteOpen) PasteDialog { name, text ->
                     pasteOpen = false
