@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -150,16 +152,35 @@ fun HomeScreen(
 
         Spacer(Modifier.height(14.dp))
 
-        // ---- jaldi chunav ----
-        Text("Quick connect", color = C.ink2, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+        // ---- mulk: jhanda dabane se us ke IP dikhte hain, IP dabane se connect ----
+        Text("Countries (swipe, tap a flag to see IPs)", color = C.ink2, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
         val quick = remember(list.servers, residential) { quickList(list, residential) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            quick.take(4).forEach { q ->
-                Slab(Modifier.weight(1f), radius = 16.dp, depth = 5.dp, onClick = { onQuick(q) }) {
+        var open by remember(residential) { mutableStateOf<String?>(null) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            quick.forEach { q ->
+                Slab(Modifier.width(76.dp), radius = 16.dp, depth = 5.dp, border = if (open == groupOf(q)) C.gold2 else C.line,
+                    onClick = { open = if (open == groupOf(q)) null else groupOf(q) }) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         ServerFlag(q, 34.dp)
                         Spacer(Modifier.height(5.dp))
                         Text(if (q.source == Source.WARP) "WARP" else q.cc, color = C.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
+        open?.let { group ->
+            val servers = list.servers.filter { it.fits(residential) && it.source != Source.MINE && groupOf(it) == group }.sortedByDescending { it.score }
+            servers.forEach { sv ->
+                Spacer(Modifier.height(8.dp))
+                Slab(Modifier.fillMaxWidth(), radius = 16.dp, depth = 4.dp, onClick = { open = null; onQuick(sv) }) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ServerFlag(sv, 30.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(sv.host, color = C.ink, fontSize = 14.5.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(sv.country + if (sv.ping > 0) "  ·  ${sv.ping} ms" else "", color = C.mute, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text("Connect", color = C.gold2, fontSize = 13.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -229,18 +250,14 @@ fun ServerFlag(s: Server, size: androidx.compose.ui.unit.Dp) {
     } else FlagBadge(flagOf(s.cc), size, srcColor(s.source).copy(alpha = .45f))
 }
 
-// Data Center: WARP + ache mulk. Residential: sirf ghar wale servers
-private fun quickList(l: ListState, res: Boolean): List<Server> {
-    val out = ArrayList<Server>()
-    if (!res) l.servers.firstOrNull { it.source == Source.WARP }?.let { out += it }
-    val gate = l.servers.filter { it.source == Source.VPNGATE && it.fits(res) }
-    for (cc in listOf("JP", "US", "KR", "GB", "DE", "CA", "SG", "TH", "VN", "RU")) {
-        gate.filter { it.cc == cc }.maxByOrNull { it.score }?.let { out += it }
-            ?: if (!res) l.servers.firstOrNull { it.source == Source.VPNBOOK && it.cc == cc }?.let { out += it } else Unit
-        if (out.size >= 4) break
-    }
-    return out
-}
+private fun groupOf(s: Server): String = if (s.source == Source.WARP) "WARP" else s.cc
+
+// Har mulk ka ek jhanda (Data Center mein WARP bhi)
+private fun quickList(l: ListState, res: Boolean): List<Server> =
+    l.servers.filter { it.fits(res) && it.source != Source.MINE && groupOf(it).isNotEmpty() }
+        .sortedByDescending { it.score }
+        .distinctBy { groupOf(it) }
+        .sortedBy { if (it.source == Source.WARP) "" else it.country }
 
 fun clock(ms: Long): String {
     val s = ms / 1000
